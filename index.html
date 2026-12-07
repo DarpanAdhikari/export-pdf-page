@@ -3,7 +3,35 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>PDF Highlighter & Page Exporter</title>
+<meta name="description" content="DRP PDF Highlighter is a free browser-based PDF tool. Highlight text or page areas, find terms across a document, and export selected pages as PDF, PNG, or JPG.">
+<meta name="author" content="DarpanAdhikari.com.np">
+<meta name="robots" content="index,follow,max-image-preview:large">
+<meta name="theme-color" content="#2f5bea">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="DarpanAdhikari.com.np">
+<meta property="og:title" content="DRP PDF Highlighter & Page Exporter">
+<meta property="og:description" content="Highlight, find, and export PDF pages in your browser with DRP PDF Highlighter.">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:title" content="DRP PDF Highlighter & Page Exporter">
+<meta name="twitter:description" content="Highlight, find, and export PDF pages in your browser with DRP PDF Highlighter.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%232f5bea'/%3E%3Ctext x='32' y='41' text-anchor='middle' font-family='Arial,sans-serif' font-size='22' font-weight='700' fill='white'%3EDRP%3C/text%3E%3C/svg%3E">
+<title>DRP PDF Highlighter & Page Exporter | DarpanAdhikari.com.np</title>
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "WebApplication",
+  "name": "DRP PDF Highlighter & Page Exporter",
+  "alternateName": "DRP PDF Highlighter",
+  "description": "A free browser-based PDF tool to highlight text and page areas, find terms in document text, and export selected pages as PDF, PNG, or JPG.",
+  "applicationCategory": "UtilitiesApplication",
+  "operatingSystem": "Any",
+  "browserRequirements": "Requires a modern browser with JavaScript enabled.",
+  "inLanguage": "en",
+  "featureList": ["PDF text highlighting", "Area highlighting", "Find text in PDFs", "Export selected pages as PDF, PNG, or JPG"],
+  "author": {"@type": "Organization", "name": "DRP", "url": "https://darpanadhikari.com.np/"},
+  "copyrightHolder": {"@type": "Organization", "name": "DarpanAdhikari.com.np", "url": "https://darpanadhikari.com.np/"}
+}
+</script>
 <style>
 :root{--bg:#f6f5f1;--panel:#fff;--ink:#1d1d1b;--mute:#6b6a63;--line:#dcdad2;--accent:#2f5bea;--stage:#e7e5de}
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#1a1a18;--panel:#242422;--ink:#ecebe5;--mute:#9b9a92;--line:#3a3a36;--accent:#7b9bff;--stage:#121211;color-scheme:dark}}
@@ -14,6 +42,8 @@ body{background:var(--bg);color:var(--ink);font:14px/1.4 system-ui,-apple-system
 header{background:var(--panel);border-bottom:1px solid var(--line);padding:10px 14px;display:flex;flex-direction:column;gap:10px}
 .row{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
 h1{font-size:16px;margin:0 8px 0 0;font-weight:700}
+.brand-mark{width:34px;height:34px;border-radius:9px;background:var(--accent);color:#fff;display:inline-grid;place-items:center;font-size:11px;font-weight:800;letter-spacing:.02em;box-shadow:0 2px 5px rgba(47,91,234,.22)}
+.brand-name{display:flex;align-items:center;gap:9px}.brand-by{font-size:11px;color:var(--mute);margin-left:-2px}
 .topbar{min-height:34px}.toolbars{display:none;grid-template-columns:minmax(180px,.75fr) minmax(250px,1fr) minmax(300px,1.2fr) minmax(390px,1.6fr);gap:10px;padding-top:2px}
 .has-pdf .toolbars{display:grid}.tool-group{min-width:0;border:1px solid var(--line);border-radius:9px;padding:8px 10px;background:var(--bg)}
 .tool-title{font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:var(--mute);font-weight:700;margin-bottom:6px}
@@ -60,14 +90,16 @@ main{flex:1;min-height:0;display:flex}
 .erase #text{pointer-events:none}
 .box #text{pointer-events:none}.box #box{display:block}
 #msg{font-size:12.5px;color:var(--mute);min-height:18px}
+footer{flex:none;min-height:28px;padding:5px 12px;border-top:1px solid var(--line);background:var(--panel);color:var(--mute);font-size:11px;text-align:center}
+footer a{color:var(--accent);text-decoration:none;font-weight:600}footer a:hover{text-decoration:underline}
 @media (max-width:1200px){.toolbars{grid-template-columns:1fr 1fr}.tool-group.export-group{grid-column:1/-1}}
-@media (max-width:640px){#side{display:none}.has-pdf #side{display:none}input[type=text]{width:100px}header{padding:8px;gap:7px}.row{gap:6px}button{padding:7px 8px}.toolbars{grid-template-columns:1fr}.tool-group.export-group{grid-column:auto}.tool-group{padding:7px 8px}.topbar{justify-content:space-between}.topbar #fname{max-width:42vw;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#empty{margin:8vh 8px;padding:28px 16px}}
+@media (max-width:640px){#side{display:none}.has-pdf #side{display:none}input[type=text]{width:100px}header{padding:8px;gap:7px}.row{gap:6px}button{padding:7px 8px}.toolbars{grid-template-columns:1fr}.tool-group.export-group{grid-column:auto}.tool-group{padding:7px 8px}.topbar{justify-content:space-between}.topbar #fname{max-width:42vw;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.brand-by{display:none}.brand-name h1{font-size:14px}#empty{margin:8vh 8px;padding:28px 16px}footer{padding:5px 8px}}
 </style>
 </head>
 <body>
 <header>
   <div class="row topbar">
-    <h1>PDF Highlighter</h1>
+    <div class="brand-name"><span class="brand-mark" aria-hidden="true">DRP</span><h1>DRP PDF Highlighter</h1><span class="brand-by">by DarpanAdhikari.com.np</span></div>
     <button id="open">Upload PDF</button>
     <input id="file" type="file" accept="application/pdf" hidden>
     <span id="fname" class="mute"></span>
@@ -111,6 +143,7 @@ main{flex:1;min-height:0;display:flex}
     </div>
   </div>
 </main>
+<footer>© <span id="copyrightYear">2026</span> <a href="https://darpanadhikari.com.np/" target="_blank" rel="noopener noreferrer">DarpanAdhikari.com.np</a>. All rights reserved.</footer>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js"></script>
@@ -125,6 +158,7 @@ main{flex:1;min-height:0;display:flex}
 
   var wrap=$("wrap"),cv=$("cv"),hlL=$("hl"),findL=$("findMarks"),textL=$("text"),boxL=$("box"),dragEl=$("drag"),visibleTextDivs=[];
   function say(t){$("msg").textContent=t}
+  $("copyrightYear").textContent=new Date().getFullYear();
   function syncUndo(){$("undo").disabled=!undoStack.length}
   if(typeof pdfjsLib==="undefined")say("PDF viewer library failed to load. Check your connection and reload the page.");
 
