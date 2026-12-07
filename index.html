@@ -1,0 +1,340 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>PDF Highlighter & Page Exporter</title>
+<style>
+:root{--bg:#f6f5f1;--panel:#fff;--ink:#1d1d1b;--mute:#6b6a63;--line:#dcdad2;--accent:#2f5bea;--stage:#e7e5de;
+ box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#1a1a18;--panel:#242422;--ink:#ecebe5;--mute:#9b9a92;--line:#3a3a36;--accent:#7b9bff;--stage:#121211;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#1a1a18;--panel:#242422;--ink:#ecebe5;--mute:#9b9a92;--line:#3a3a36;--accent:#7b9bff;--stage:#121211;color-scheme:dark}
+*{box-sizing:border-box}
+html,body{height:100%;margin:0}
+body{background:var(--bg);color:var(--ink);font:14px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;display:flex;flex-direction:column}
+header{background:var(--panel);border-bottom:1px solid var(--line);padding:8px 12px;display:flex;flex-direction:column;gap:8px}
+.row{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+h1{font-size:15px;margin:0 8px 0 0;font-weight:650}
+button,input,select{font:inherit;color:var(--ink)}
+button{background:var(--panel);border:1px solid var(--line);border-radius:7px;padding:6px 10px;cursor:pointer}
+button:hover:not(:disabled){border-color:var(--accent)}
+button:disabled{opacity:.45;cursor:not-allowed}
+button.on{background:var(--accent);border-color:var(--accent);color:#fff}
+button.primary{background:var(--accent);border-color:var(--accent);color:#fff;font-weight:600}
+input[type=text],input[type=number]{background:var(--bg);border:1px solid var(--line);border-radius:7px;padding:6px 8px}
+input[type=number]{width:64px}
+input[type=text]{width:140px}
+.sep{width:1px;height:22px;background:var(--line)}
+.sw{width:22px;height:22px;border-radius:50%;border:2px solid transparent;padding:0}
+.sw.on{border-color:var(--ink)}
+.mute{color:var(--mute)}
+main{flex:1;min-height:0;display:flex}
+#side{width:62px;overflow-y:auto;background:var(--panel);border-right:1px solid var(--line);padding:6px;display:flex;flex-direction:column;gap:4px}
+#side button{padding:5px 0;text-align:center;position:relative;font-size:13px}
+#side button.cur{border-color:var(--accent);background:color-mix(in srgb,var(--accent) 15%,var(--panel))}
+#side button.has::after{content:"";position:absolute;top:4px;right:4px;width:7px;height:7px;border-radius:50%;background:#f5c400}
+#stage{flex:1;overflow:auto;background:var(--stage);padding:16px;position:relative}
+#empty{max-width:420px;margin:12vh auto;text-align:center;border:2px dashed var(--line);border-radius:14px;padding:36px 20px;background:var(--panel)}
+#empty.drag{border-color:var(--accent)}
+#wrap{position:relative;margin:0 auto;background:#fff;box-shadow:0 2px 14px rgba(0,0,0,.25);display:none}
+#wrap canvas{display:block}
+#hl{position:absolute;inset:0;opacity:.5;mix-blend-mode:multiply;pointer-events:none}
+#hl div{position:absolute;border-radius:2px}
+#text{position:absolute;inset:0;overflow:hidden;line-height:1;--scale-factor:1}
+#text span,#text br{color:transparent;position:absolute;white-space:pre;cursor:text;transform-origin:0 0}
+#text ::selection{background:rgba(47,91,234,.35)}
+#box{position:absolute;inset:0;display:none;cursor:crosshair}
+#drag{position:absolute;border:1px dashed #333;background:rgba(255,230,0,.25);display:none}
+.erase #hl{pointer-events:none}.erase #hl div{pointer-events:auto;cursor:not-allowed;outline:1px dashed rgba(0,0,0,.5)}
+.erase #text{pointer-events:none}
+.box #text{pointer-events:none}.box #box{display:block}
+#msg{font-size:12.5px;color:var(--mute);min-height:18px}
+@media (max-width:640px){#side{display:none}input[type=text]{width:110px}}
+</style>
+</head>
+<body>
+<header>
+  <div class="row">
+    <h1>PDF Highlighter</h1>
+    <button id="open">Upload PDF</button>
+    <input id="file" type="file" accept="application/pdf" hidden>
+    <span id="fname" class="mute"></span>
+    <div class="sep"></div>
+    <button id="prev" disabled>◀</button>
+    <input id="pg" type="number" min="1" value="1" disabled>
+    <span class="mute">/ <span id="total">–</span></span>
+    <button id="next" disabled>▶</button>
+    <button id="zout" disabled>−</button><button id="zin" disabled>+</button><button id="zfit" disabled>Fit</button>
+  </div>
+  <div class="row">
+    <button id="mText" class="on" disabled>Highlight text</button>
+    <button id="mBox" disabled>Highlight area</button>
+    <button id="mErase" disabled>Eraser</button>
+    <div class="sep"></div>
+    <span id="cols" class="row" style="gap:6px"></span>
+    <div class="sep"></div>
+    <button id="undo" disabled>Undo</button>
+    <button id="clear" disabled>Clear page</button>
+  </div>
+  <div class="row">
+    <button id="expCur" class="primary" disabled>Download this page</button>
+    <div class="sep"></div>
+    <input id="range" type="text" placeholder="e.g. 2, 4-6" disabled>
+    <button id="expRange" disabled>Download these pages</button>
+    <button id="expHl" disabled>Only highlighted pages</button>
+    <label class="mute"><input id="plain" type="checkbox"> without highlights</label>
+    <div class="sep"></div>
+    <label class="mute">Format <select id="fmt"><option value="png" selected>PNG image</option><option value="jpg">JPG image</option><option value="pdf">PDF</option></select></label>
+  </div>
+  <div id="msg">Upload a PDF, select text to highlight it, then download any page. Everything stays in your browser.</div>
+</header>
+<main>
+  <div id="side"></div>
+  <div id="stage">
+    <div id="empty"><strong>Drop a PDF here</strong><p class="mute">or use “Upload PDF” above</p></div>
+    <div id="wrap">
+      <canvas id="cv"></canvas>
+      <div id="hl"></div>
+      <div id="text"></div>
+      <div id="box"><div id="drag"></div></div>
+    </div>
+  </div>
+</main>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf-lib/1.17.1/pdf-lib.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+<script>
+(function(){
+  var $=function(id){return document.getElementById(id)};
+  var COLORS={yellow:["#ffe94a",[1,.91,.29]],green:["#7fe38a",[.5,.89,.54]],pink:["#ff8fc4",[1,.56,.77]],blue:["#78c0ff",[.47,.75,1]]};
+  var color="yellow",mode="text",pdf=null,bytes=null,name="document",cur=1,zoom=1,fit=1,hls={},undoStack=[],renderTask=null,token=0,saver=null;
+  try{pdfjsLib.GlobalWorkerOptions.workerSrc="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js"}catch(e){}
+
+  var wrap=$("wrap"),cv=$("cv"),hlL=$("hl"),textL=$("text"),boxL=$("box"),dragEl=$("drag");
+  function say(t){$("msg").textContent=t}
+
+  // colour swatches
+  Object.keys(COLORS).forEach(function(k){
+    var b=document.createElement("button");b.className="sw"+(k===color?" on":"");b.style.background=COLORS[k][0];b.title=k;
+    b.onclick=function(){color=k;[].forEach.call($("cols").children,function(c){c.classList.remove("on")});b.classList.add("on")};
+    $("cols").appendChild(b);
+  });
+
+  // modes
+  function setMode(m){mode=m;$("mText").classList.toggle("on",m==="text");$("mBox").classList.toggle("on",m==="box");$("mErase").classList.toggle("on",m==="erase");
+    document.body.classList.toggle("box",m==="box");document.body.classList.toggle("erase",m==="erase")}
+  $("mText").onclick=function(){setMode("text")};$("mBox").onclick=function(){setMode("box")};$("mErase").onclick=function(){setMode("erase")};
+
+  // loading
+  $("open").onclick=function(){$("file").click()};
+  $("file").onchange=function(e){if(e.target.files[0])load(e.target.files[0]);e.target.value=""};
+  var st=$("stage");
+  ["dragenter","dragover"].forEach(function(ev){st.addEventListener(ev,function(e){e.preventDefault();$("empty").classList.add("drag")})});
+  ["dragleave","drop"].forEach(function(ev){st.addEventListener(ev,function(e){e.preventDefault();$("empty").classList.remove("drag")})});
+  st.addEventListener("drop",function(e){var f=e.dataTransfer.files[0];if(f)load(f)});
+
+  async function load(f){
+    if(!/pdf$/i.test(f.type)&&!/\.pdf$/i.test(f.name)){say("That doesn’t look like a PDF file.");return}
+    say("Loading…");
+    try{
+      var buf=await f.arrayBuffer();
+      bytes=new Uint8Array(buf.slice(0));
+      pdf=await pdfjsLib.getDocument({data:new Uint8Array(buf)}).promise;
+    }catch(err){say("Couldn’t open that PDF"+(err&&err.name==="PasswordException"?" (it is password protected).":"."));return}
+    name=f.name.replace(/\.pdf$/i,"");hls={};undoStack=[];cur=1;zoom=1;
+    $("fname").textContent=f.name;$("total").textContent=pdf.numPages;$("pg").max=pdf.numPages;
+    ["prev","next","pg","zout","zin","zfit","mText","mBox","mErase","undo","clear","expCur","range","expRange","expHl"].forEach(function(i){$(i).disabled=false});
+    $("empty").style.display="none";wrap.style.display="block";
+    buildSide();await show(1);
+    say("Select text to highlight it. Use “Highlight area” for scanned pages without selectable text.");
+  }
+  function buildSide(){
+    var s=$("side");s.innerHTML="";
+    for(var i=1;i<=pdf.numPages;i++){(function(n){var b=document.createElement("button");b.textContent=n;b.id="sp"+n;b.onclick=function(){show(n)};s.appendChild(b)})(i)}
+  }
+  function markSide(){
+    for(var i=1;i<=pdf.numPages;i++){var b=$("sp"+i);if(!b)continue;b.classList.toggle("cur",i===cur);b.classList.toggle("has",!!(hls[i]&&hls[i].length))}
+    var c=$("sp"+cur);if(c&&c.scrollIntoView)c.scrollIntoView({block:"nearest"});
+  }
+
+  // rendering
+  async function show(n){
+    if(!pdf)return;n=Math.max(1,Math.min(pdf.numPages,n));cur=n;$("pg").value=n;
+    var my=++token;if(renderTask){try{renderTask.cancel()}catch(e){}}
+    var page=await pdf.getPage(n);if(my!==token)return;
+    var avail=Math.max(200,$("stage").clientWidth-32);
+    fit=avail/page.getViewport({scale:1}).width;
+    var scale=fit*zoom,vp=page.getViewport({scale:scale}),dpr=window.devicePixelRatio||1;
+    cv.width=Math.floor(vp.width*dpr);cv.height=Math.floor(vp.height*dpr);
+    cv.style.width=vp.width+"px";cv.style.height=vp.height+"px";
+    wrap.style.width=vp.width+"px";wrap.style.height=vp.height+"px";
+    textL.innerHTML="";textL.style.setProperty("--scale-factor",scale);
+    drawHL();markSide();
+    renderTask=page.render({canvasContext:cv.getContext("2d"),viewport:vp,transform:dpr!==1?[dpr,0,0,dpr,0,0]:null});
+    try{await renderTask.promise}catch(e){return}
+    if(my!==token)return;
+    try{
+      var tc=await page.getTextContent();if(my!==token)return;
+      var r=pdfjsLib.renderTextLayer({textContentSource:tc,container:textL,viewport:vp,textDivs:[]});
+      await r.promise;
+      if(!tc.items.length)say("No selectable text on this page — use “Highlight area” to mark it.");
+    }catch(e){}
+  }
+  $("prev").onclick=function(){show(cur-1)};$("next").onclick=function(){show(cur+1)};
+  $("pg").onchange=function(){show(parseInt($("pg").value,10)||1)};
+  $("zin").onclick=function(){zoom=Math.min(4,zoom*1.2);show(cur)};
+  $("zout").onclick=function(){zoom=Math.max(.3,zoom/1.2);show(cur)};
+  $("zfit").onclick=function(){zoom=1;show(cur)};
+  window.addEventListener("resize",function(){if(pdf)show(cur)});
+  document.addEventListener("keydown",function(e){
+    if(!pdf||/INPUT|TEXTAREA/.test(document.activeElement.tagName))return;
+    if(e.key==="ArrowLeft")show(cur-1);else if(e.key==="ArrowRight")show(cur+1)});
+
+  // highlights
+  function drawHL(){
+    hlL.innerHTML="";
+    (hls[cur]||[]).forEach(function(h){
+      var d=document.createElement("div");
+      d.style.cssText="left:"+h.x*100+"%;top:"+h.y*100+"%;width:"+h.w*100+"%;height:"+h.h*100+"%;background:"+COLORS[h.c][0];
+      d.onclick=function(){if(mode!=="erase")return;hls[cur]=hls[cur].filter(function(x){return x!==h});drawHL();markSide()};
+      hlL.appendChild(d);
+    });
+  }
+  function addRects(list){
+    if(!list.length)return;
+    (hls[cur]=hls[cur]||[]).push.apply(hls[cur],list);undoStack.push({p:cur,items:list});drawHL();markSide();
+  }
+  document.addEventListener("mouseup",function(){
+    if(mode!=="text"||!pdf)return;
+    var sel=window.getSelection();if(!sel||sel.isCollapsed||!sel.rangeCount)return;
+    var range=sel.getRangeAt(0);if(!textL.contains(range.commonAncestorContainer))return;
+    var wr=wrap.getBoundingClientRect(),out=[];
+    var walker=document.createTreeWalker(textL,NodeFilter.SHOW_TEXT),node;
+    while((node=walker.nextNode())){
+      if(!range.intersectsNode(node))continue;
+      var r2=document.createRange();
+      r2.setStart(node,node===range.startContainer?range.startOffset:0);
+      r2.setEnd(node,node===range.endContainer?range.endOffset:node.length);
+      [].forEach.call(r2.getClientRects(),function(r){
+        if(r.width<2||r.height<2)return;
+        var x=Math.max(0,(r.left-wr.left)/wr.width),y=Math.max(0,(r.top-wr.top)/wr.height);
+        var w=Math.min(1-x,r.width/wr.width),h=Math.min(1-y,r.height/wr.height);
+        out.push({x:x,y:y,w:w,h:h,c:color});
+      });
+    }
+    sel.removeAllRanges();addRects(out);
+  });
+  // area highlight
+  var ds=null;
+  boxL.addEventListener("pointerdown",function(e){var r=boxL.getBoundingClientRect();ds={x:e.clientX-r.left,y:e.clientY-r.top,r:r};boxL.setPointerCapture(e.pointerId);dragEl.style.display="block"});
+  boxL.addEventListener("pointermove",function(e){
+    if(!ds)return;var x=e.clientX-ds.r.left,y=e.clientY-ds.r.top;
+    dragEl.style.left=Math.min(x,ds.x)+"px";dragEl.style.top=Math.min(y,ds.y)+"px";dragEl.style.width=Math.abs(x-ds.x)+"px";dragEl.style.height=Math.abs(y-ds.y)+"px"});
+  boxL.addEventListener("pointerup",function(e){
+    if(!ds)return;var x=e.clientX-ds.r.left,y=e.clientY-ds.r.top,r=ds.r;dragEl.style.display="none";
+    var l=Math.max(0,Math.min(x,ds.x)),t=Math.max(0,Math.min(y,ds.y)),w=Math.min(r.width,Math.max(x,ds.x))-l,h=Math.min(r.height,Math.max(y,ds.y))-t;ds=null;
+    if(w>4&&h>4)addRects([{x:l/r.width,y:t/r.height,w:w/r.width,h:h/r.height,c:color}]);
+  });
+  $("undo").onclick=function(){
+    var a=undoStack.pop();if(!a)return;
+    hls[a.p]=(hls[a.p]||[]).filter(function(h){return a.items.indexOf(h)<0});
+    if(a.p!==cur)show(a.p);else{drawHL();markSide()}
+  };
+  $("clear").onclick=function(){if(hls[cur]&&hls[cur].length){hls[cur]=[];drawHL();markSide()}};
+
+  // export
+  function parseRange(s){
+    var out=[],seen={};
+    s.split(",").forEach(function(part){
+      part=part.trim();if(!part)return;
+      var m=part.match(/^(\d+)\s*-\s*(\d+)$/),a,b;
+      if(m){a=+m[1];b=+m[2]}else if(/^\d+$/.test(part)){a=b=+part}else throw new Error("Can’t read “"+part+"”");
+      if(a>b){var t=a;a=b;b=t}
+      if(a<1||b>pdf.numPages)throw new Error("Pages must be between 1 and "+pdf.numPages);
+      for(var i=a;i<=b;i++)if(!seen[i]){seen[i]=1;out.push(i)}
+    });
+    if(!out.length)throw new Error("Enter pages like 2, 4-6");
+    return out;
+  }
+  function toPdfRect(page,h){
+    var cb=page.getCropBox?page.getCropBox():page.getMediaBox(),W=cb.width,H=cb.height;
+    var rot=((page.getRotation().angle%360)+360)%360;
+    function pt(u,v){
+      var rw=(rot===90||rot===270)?H:W,rh=(rot===90||rot===270)?W:H,a=u*rw,b=v*rh,x,y;
+      if(rot===0){x=a;y=H-b}else if(rot===90){x=b;y=a}else if(rot===180){x=W-a;y=b}else{x=W-b;y=H-a}
+      return [cb.x+x,cb.y+y];
+    }
+    var p1=pt(h.x,h.y),p2=pt(h.x+h.w,h.y+h.h);
+    return {x:Math.min(p1[0],p2[0]),y:Math.min(p1[1],p2[1]),width:Math.abs(p1[0]-p2[0]),height:Math.abs(p1[1]-p2[1])};
+  }
+  async function pageImage(n,fmt,plain){
+    var page=await pdf.getPage(n),base=page.getViewport({scale:1}),s=Math.min(3,4096/Math.max(base.width,base.height)),vp=page.getViewport({scale:s});
+    var c=document.createElement("canvas");c.width=Math.floor(vp.width);c.height=Math.floor(vp.height);
+    var ctx=c.getContext("2d");ctx.fillStyle="#fff";ctx.fillRect(0,0,c.width,c.height);
+    await page.render({canvasContext:ctx,viewport:vp,background:"#fff"}).promise;
+    if(!plain){
+      ctx.globalCompositeOperation="multiply";ctx.globalAlpha=.5;
+      (hls[n]||[]).forEach(function(h){ctx.fillStyle=COLORS[h.c][0];ctx.fillRect(h.x*c.width,h.y*c.height,h.w*c.width,h.h*c.height)});
+      ctx.globalAlpha=1;ctx.globalCompositeOperation="source-over";
+    }
+    return await new Promise(function(res){c.toBlob(res,fmt==="png"?"image/png":"image/jpeg",.92)});
+  }
+  async function exportImages(nums,label,fmt){
+    var plain=$("plain").checked,suffix=plain?"":"-highlighted";
+    say("Rendering image…");
+    try{
+      var fn,data;
+      if(nums.length===1){data=await pageImage(nums[0],fmt,plain);fn=name+"-"+label+suffix+"."+fmt}
+      else{
+        if(typeof JSZip==="undefined"){say("Zip support didn’t load. Export one page at a time.");return}
+        var z=new JSZip();
+        for(var i=0;i<nums.length;i++){say("Rendering page "+nums[i]+"…");z.file(name+"-p"+nums[i]+suffix+"."+fmt,await pageImage(nums[i],fmt,plain))}
+        data=await z.generateAsync({type:"blob"});fn=name+"-"+label+suffix+"-images.zip";
+      }
+      if(!saver)saver=await claude.use("downloads");
+      if(!saver){say("Downloads aren’t available in this view. Open the artifact in claude.ai to save files.");return}
+      await saver.save({filename:fn,data:data});
+      say("Saved "+fn);
+    }catch(err){
+      say(err&&err.code==="declined"?"Download cancelled.":"Export failed: "+(err&&err.message||err));
+    }
+  }
+  async function exportPages(nums,label){
+    if($("fmt").value!=="pdf")return exportImages(nums,label,$("fmt").value);
+    var L=PDFLib,plain=$("plain").checked;
+    say("Building PDF…");
+    try{
+      var src=await L.PDFDocument.load(bytes,{ignoreEncryption:true}),out=await L.PDFDocument.create();
+      var pages=await out.copyPages(src,nums.map(function(n){return n-1}));
+      pages.forEach(function(p,i){
+        out.addPage(p);
+        if(plain)return;
+        (hls[nums[i]]||[]).forEach(function(h){
+          var r=toPdfRect(p,h),c=COLORS[h.c][1];
+          p.drawRectangle({x:r.x,y:r.y,width:r.width,height:r.height,color:L.rgb(c[0],c[1],c[2]),opacity:.45,blendMode:L.BlendMode.Multiply,borderWidth:0});
+        });
+      });
+      var data=await out.save(),fn=name+"-"+label+(plain?"":"-highlighted")+".pdf";
+      if(!saver)saver=await claude.use("downloads");
+      if(!saver){say("Downloads aren’t available in this view. Open the artifact in claude.ai to save files.");return}
+      await saver.save({filename:fn,data:new Blob([data],{type:"application/pdf"})});
+      say("Saved "+fn);
+    }catch(err){
+      say(err&&err.code==="declined"?"Download cancelled.":"Export failed: "+(err&&err.message||err));
+    }
+  }
+  $("expCur").onclick=function(){exportPages([cur],"p"+cur)};
+  $("expRange").onclick=function(){
+    try{var n=parseRange($("range").value);exportPages(n,n.length===1?"p"+n[0]:"pages-"+n[0]+"-"+n[n.length-1]+(n.length>2?"-etc":""))}catch(e){say(e.message)}
+  };
+  $("expHl").onclick=function(){
+    var n=[];for(var i=1;i<=pdf.numPages;i++)if(hls[i]&&hls[i].length)n.push(i);
+    if(!n.length){say("No highlighted pages yet.");return}
+    $("range").value=n.join(", ");exportPages(n,"highlighted-pages");
+  };
+})();
+</script>
+</body>
+</html>
