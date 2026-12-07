@@ -5,21 +5,25 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>PDF Highlighter & Page Exporter</title>
 <style>
-:root{--bg:#f6f5f1;--panel:#fff;--ink:#1d1d1b;--mute:#6b6a63;--line:#dcdad2;--accent:#2f5bea;--stage:#e7e5de;
- box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+:root{--bg:#f6f5f1;--panel:#fff;--ink:#1d1d1b;--mute:#6b6a63;--line:#dcdad2;--accent:#2f5bea;--stage:#e7e5de}
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#1a1a18;--panel:#242422;--ink:#ecebe5;--mute:#9b9a92;--line:#3a3a36;--accent:#7b9bff;--stage:#121211;color-scheme:dark}}
 :root[data-theme="dark"]{--bg:#1a1a18;--panel:#242422;--ink:#ecebe5;--mute:#9b9a92;--line:#3a3a36;--accent:#7b9bff;--stage:#121211;color-scheme:dark}
 *{box-sizing:border-box}
 html,body{height:100%;margin:0}
-body{background:var(--bg);color:var(--ink);font:14px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;display:flex;flex-direction:column}
-header{background:var(--panel);border-bottom:1px solid var(--line);padding:8px 12px;display:flex;flex-direction:column;gap:8px}
+body{background:var(--bg);color:var(--ink);font:14px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;display:flex;flex-direction:column;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+header{background:var(--panel);border-bottom:1px solid var(--line);padding:10px 14px;display:flex;flex-direction:column;gap:10px}
 .row{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
-h1{font-size:15px;margin:0 8px 0 0;font-weight:650}
+h1{font-size:16px;margin:0 8px 0 0;font-weight:700}
+.topbar{min-height:34px}.toolbars{display:none;grid-template-columns:minmax(190px,.8fr) minmax(320px,1.2fr) minmax(420px,2fr);gap:10px;padding-top:2px}
+.has-pdf .toolbars{display:grid}.tool-group{min-width:0;border:1px solid var(--line);border-radius:9px;padding:8px 10px;background:var(--bg)}
+.tool-title{font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:var(--mute);font-weight:700;margin-bottom:6px}
+.tool-hint{display:block;font-size:11px;color:var(--mute);margin-top:5px}
 button,input,select{font:inherit;color:var(--ink)}
 button{background:var(--panel);border:1px solid var(--line);border-radius:7px;padding:6px 10px;cursor:pointer}
 button:hover:not(:disabled){border-color:var(--accent)}
 button:disabled{opacity:.45;cursor:not-allowed}
 button.on{background:var(--accent);border-color:var(--accent);color:#fff}
+button[aria-pressed="true"]{box-shadow:0 0 0 2px color-mix(in srgb,var(--accent) 25%,transparent)}
 button.primary{background:var(--accent);border-color:var(--accent);color:#fff;font-weight:600}
 input[type=text],input[type=number]{background:var(--bg);border:1px solid var(--line);border-radius:7px;padding:6px 8px}
 input[type=number]{width:64px}
@@ -29,12 +33,16 @@ input[type=text]{width:140px}
 .sw.on{border-color:var(--ink)}
 .mute{color:var(--mute)}
 main{flex:1;min-height:0;display:flex}
-#side{width:62px;overflow-y:auto;background:var(--panel);border-right:1px solid var(--line);padding:6px;display:flex;flex-direction:column;gap:4px}
-#side button{padding:5px 0;text-align:center;position:relative;font-size:13px}
+#side{width:82px;overflow-y:auto;background:var(--panel);border-right:1px solid var(--line);padding:8px 6px;display:none;flex-direction:column;gap:6px}
+.has-pdf #side{display:flex}#side::before{content:"PAGES";font-size:10px;color:var(--mute);text-align:center;font-weight:700;padding:2px 0 5px}
+#side button{padding:4px 3px 3px;text-align:center;position:relative;font-size:11px;min-height:76px;display:flex;flex-direction:column;align-items:center;gap:2px}
+#side canvas{display:block;width:auto;max-width:58px;max-height:56px;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.18)}
+#side button.has::after{top:6px;right:6px}
 #side button.cur{border-color:var(--accent);background:color-mix(in srgb,var(--accent) 15%,var(--panel))}
 #side button.has::after{content:"";position:absolute;top:4px;right:4px;width:7px;height:7px;border-radius:50%;background:#f5c400}
 #stage{flex:1;overflow:auto;background:var(--stage);padding:16px;position:relative}
-#empty{max-width:420px;margin:12vh auto;text-align:center;border:2px dashed var(--line);border-radius:14px;padding:36px 20px;background:var(--panel)}
+#empty{max-width:480px;margin:12vh auto;text-align:center;border:2px dashed var(--line);border-radius:14px;padding:36px 24px;background:var(--panel)}
+#empty h2{font-size:20px;margin:0 0 8px}#empty p{margin:0 0 18px}
 #empty.drag{border-color:var(--accent)}
 #wrap{position:relative;margin:0 auto;background:#fff;box-shadow:0 2px 14px rgba(0,0,0,.25);display:none}
 #wrap canvas{display:block}
@@ -49,49 +57,43 @@ main{flex:1;min-height:0;display:flex}
 .erase #text{pointer-events:none}
 .box #text{pointer-events:none}.box #box{display:block}
 #msg{font-size:12.5px;color:var(--mute);min-height:18px}
-@media (max-width:640px){#side{display:none}input[type=text]{width:110px}}
+@media (max-width:1080px){.toolbars{grid-template-columns:1fr 1fr}.tool-group.export-group{grid-column:1/-1}}
+@media (max-width:640px){#side{display:none}.has-pdf #side{display:none}input[type=text]{width:100px}header{padding:8px;gap:7px}.row{gap:6px}button{padding:7px 8px}.toolbars{grid-template-columns:1fr}.tool-group.export-group{grid-column:auto}.tool-group{padding:7px 8px}.topbar{justify-content:space-between}.topbar #fname{max-width:42vw;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#empty{margin:8vh 8px;padding:28px 16px}}
 </style>
 </head>
 <body>
 <header>
-  <div class="row">
+  <div class="row topbar">
     <h1>PDF Highlighter</h1>
     <button id="open">Upload PDF</button>
     <input id="file" type="file" accept="application/pdf" hidden>
     <span id="fname" class="mute"></span>
-    <div class="sep"></div>
-    <button id="prev" disabled>◀</button>
-    <input id="pg" type="number" min="1" value="1" disabled>
-    <span class="mute">/ <span id="total">–</span></span>
-    <button id="next" disabled>▶</button>
-    <button id="zout" disabled>−</button><button id="zin" disabled>+</button><button id="zfit" disabled>Fit</button>
   </div>
-  <div class="row">
-    <button id="mText" class="on" disabled>Highlight text</button>
-    <button id="mBox" disabled>Highlight area</button>
-    <button id="mErase" disabled>Eraser</button>
-    <div class="sep"></div>
-    <span id="cols" class="row" style="gap:6px"></span>
-    <div class="sep"></div>
-    <button id="undo" disabled>Undo</button>
-    <button id="clear" disabled>Clear page</button>
+  <div id="tools" class="toolbars">
+    <section class="tool-group" aria-label="Page navigation and zoom">
+      <div class="tool-title">Navigate</div>
+      <div class="row"><button id="prev" aria-label="Previous page" title="Previous page (←)" disabled>◀</button><input id="pg" type="number" min="1" value="1" aria-label="Current page" disabled><span class="mute">of <span id="total">–</span></span><button id="next" aria-label="Next page" title="Next page (→)" disabled>▶</button></div>
+      <div class="row" style="margin-top:6px"><button id="zout" title="Zoom out (−)" disabled>−</button><button id="zin" title="Zoom in (+)" disabled>+</button><button id="zfit" title="Fit page (0)" disabled>Fit page</button></div>
+    </section>
+    <section class="tool-group" aria-label="Highlight tools">
+      <div class="tool-title">Highlight</div>
+      <div class="row"><button id="mText" class="on" aria-pressed="true" title="Select text in the page to highlight it" disabled>Text</button><button id="mBox" aria-pressed="false" title="Drag over an area to highlight it" disabled>Area</button><button id="mErase" aria-pressed="false" title="Click a highlight to remove it" disabled>Eraser</button><span id="cols" class="row" style="gap:6px" aria-label="Highlight color"></span></div>
+      <span id="toolHint" class="tool-hint">Select text to highlight it.</span>
+      <div class="row" style="margin-top:6px"><button id="undo" disabled>Undo</button><button id="clear" disabled>Clear page</button></div>
+    </section>
+    <section class="tool-group export-group" aria-label="Export pages">
+      <div class="tool-title">Export</div>
+      <div class="row"><label class="mute">Format <select id="fmt"><option value="png" selected>PNG image</option><option value="jpg">JPG image</option><option value="pdf">PDF</option></select></label><button id="expCur" class="primary" disabled>Export current page</button></div>
+      <div class="row" style="margin-top:6px"><input id="range" type="text" aria-label="Pages to export" placeholder="Pages: 2, 4-6" disabled><button id="expRange" disabled>Export selected pages</button><button id="expHl" disabled>Export highlighted</button><label class="mute"><input id="plain" type="checkbox"> without highlights</label></div>
+      <span id="exportHint" class="tool-hint">Multiple image pages download as a ZIP.</span>
+    </section>
   </div>
-  <div class="row">
-    <button id="expCur" class="primary" disabled>Download this page</button>
-    <div class="sep"></div>
-    <input id="range" type="text" placeholder="e.g. 2, 4-6" disabled>
-    <button id="expRange" disabled>Download these pages</button>
-    <button id="expHl" disabled>Only highlighted pages</button>
-    <label class="mute"><input id="plain" type="checkbox"> without highlights</label>
-    <div class="sep"></div>
-    <label class="mute">Format <select id="fmt"><option value="png" selected>PNG image</option><option value="jpg">JPG image</option><option value="pdf">PDF</option></select></label>
-  </div>
-  <div id="msg">Upload a PDF, select text to highlight it, then download any page. Everything stays in your browser.</div>
+  <div id="msg" role="status" aria-live="polite">Upload a PDF to get started. Your file stays in your browser.</div>
 </header>
 <main>
   <div id="side"></div>
   <div id="stage">
-    <div id="empty"><strong>Drop a PDF here</strong><p class="mute">or use “Upload PDF” above</p></div>
+    <div id="empty"><h2>Open a PDF to get started</h2><p class="mute">Highlight text or mark an area, then export the pages you need. Your file stays in your browser.</p><button id="emptyOpen" class="primary">Choose a PDF</button><p class="mute" style="margin:14px 0 0">You can also drop a PDF anywhere in this area.</p></div>
     <div id="wrap">
       <canvas id="cv"></canvas>
       <div id="hl"></div>
@@ -109,26 +111,32 @@ main{flex:1;min-height:0;display:flex}
 (function(){
   var $=function(id){return document.getElementById(id)};
   var COLORS={yellow:["#ffe94a",[1,.91,.29]],green:["#7fe38a",[.5,.89,.54]],pink:["#ff8fc4",[1,.56,.77]],blue:["#78c0ff",[.47,.75,1]]};
-  var color="yellow",mode="text",pdf=null,bytes=null,name="document",cur=1,zoom=1,fit=1,hls={},undoStack=[],renderTask=null,token=0,saver=null;
+  var color="yellow",mode="text",pdf=null,bytes=null,name="document",cur=1,zoom=1,fit=1,hls={},undoStack=[],renderTask=null,token=0,exporting=false;
   try{pdfjsLib.GlobalWorkerOptions.workerSrc="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js"}catch(e){}
 
   var wrap=$("wrap"),cv=$("cv"),hlL=$("hl"),textL=$("text"),boxL=$("box"),dragEl=$("drag");
   function say(t){$("msg").textContent=t}
+  function syncUndo(){$("undo").disabled=!undoStack.length}
+  if(typeof pdfjsLib==="undefined")say("PDF viewer library failed to load. Check your connection and reload the page.");
 
   // colour swatches
   Object.keys(COLORS).forEach(function(k){
     var b=document.createElement("button");b.className="sw"+(k===color?" on":"");b.style.background=COLORS[k][0];b.title=k;
-    b.onclick=function(){color=k;[].forEach.call($("cols").children,function(c){c.classList.remove("on")});b.classList.add("on")};
+    b.setAttribute("aria-label",k+" highlight color");b.setAttribute("aria-pressed",k===color?"true":"false");
+    b.onclick=function(){color=k;[].forEach.call($("cols").children,function(c){c.classList.remove("on");c.setAttribute("aria-pressed","false")});b.classList.add("on");b.setAttribute("aria-pressed","true")};
     $("cols").appendChild(b);
   });
 
   // modes
   function setMode(m){mode=m;$("mText").classList.toggle("on",m==="text");$("mBox").classList.toggle("on",m==="box");$("mErase").classList.toggle("on",m==="erase");
+    $("mText").setAttribute("aria-pressed",m==="text");$("mBox").setAttribute("aria-pressed",m==="box");$("mErase").setAttribute("aria-pressed",m==="erase");
+    $("toolHint").textContent=m==="text"?"Select text in the page to highlight it.":m==="box"?"Drag over an area to highlight it, including scanned pages.":"Click a highlight on the page to remove it.";
     document.body.classList.toggle("box",m==="box");document.body.classList.toggle("erase",m==="erase")}
   $("mText").onclick=function(){setMode("text")};$("mBox").onclick=function(){setMode("box")};$("mErase").onclick=function(){setMode("erase")};
 
   // loading
   $("open").onclick=function(){$("file").click()};
+  $("emptyOpen").onclick=function(){$("file").click()};
   $("file").onchange=function(e){if(e.target.files[0])load(e.target.files[0]);e.target.value=""};
   var st=$("stage");
   ["dragenter","dragover"].forEach(function(ev){st.addEventListener(ev,function(e){e.preventDefault();$("empty").classList.add("drag")})});
@@ -137,31 +145,42 @@ main{flex:1;min-height:0;display:flex}
 
   async function load(f){
     if(!/pdf$/i.test(f.type)&&!/\.pdf$/i.test(f.name)){say("That doesn’t look like a PDF file.");return}
-    say("Loading…");
+    try{await loadData(await f.arrayBuffer(),f.name)}catch(err){say("Couldn’t read that PDF file. "+(err.message||""))}
+  }
+  async function loadData(buf,displayName){
+    if(typeof pdfjsLib==="undefined"){say("PDF viewer failed to load. Check your connection and reload the page.");return}
+    say("Loading PDF…");
     try{
-      var buf=await f.arrayBuffer();
       bytes=new Uint8Array(buf.slice(0));
       pdf=await pdfjsLib.getDocument({data:new Uint8Array(buf)}).promise;
     }catch(err){say("Couldn’t open that PDF"+(err&&err.name==="PasswordException"?" (it is password protected).":"."));return}
-    name=f.name.replace(/\.pdf$/i,"");hls={};undoStack=[];cur=1;zoom=1;
-    $("fname").textContent=f.name;$("total").textContent=pdf.numPages;$("pg").max=pdf.numPages;
+    name=displayName.replace(/\.pdf$/i,"")||"document";hls={};undoStack=[];syncUndo();cur=1;zoom=1;
+    $("fname").textContent=displayName;$("total").textContent=pdf.numPages;$("pg").max=pdf.numPages;
     ["prev","next","pg","zout","zin","zfit","mText","mBox","mErase","undo","clear","expCur","range","expRange","expHl"].forEach(function(i){$(i).disabled=false});
-    $("empty").style.display="none";wrap.style.display="block";
+    document.body.classList.add("has-pdf");$("empty").style.display="none";wrap.style.display="block";
     buildSide();await show(1);
     say("Select text to highlight it. Use “Highlight area” for scanned pages without selectable text.");
   }
   function buildSide(){
     var s=$("side");s.innerHTML="";
-    for(var i=1;i<=pdf.numPages;i++){(function(n){var b=document.createElement("button");b.textContent=n;b.id="sp"+n;b.onclick=function(){show(n)};s.appendChild(b)})(i)}
+    var observer=typeof IntersectionObserver==="undefined"?null:new IntersectionObserver(function(entries){entries.forEach(function(entry){if(entry.isIntersecting){renderThumb(+entry.target.dataset.page,entry.target);observer.unobserve(entry.target)}})},{root:s,rootMargin:"120px"});
+    for(var i=1;i<=pdf.numPages;i++){(function(n){var b=document.createElement("button"),c=document.createElement("canvas"),label=document.createElement("span");b.id="sp"+n;b.dataset.page=n;b.title="Go to page "+n;b.setAttribute("aria-label","Go to page "+n);c.setAttribute("aria-hidden","true");label.textContent=n;b.appendChild(c);b.appendChild(label);b.onclick=function(){show(n)};s.appendChild(b);if(observer)observer.observe(b);else renderThumb(n,b)})(i)}
+  }
+  async function renderThumb(n,button){
+    if(button.dataset.rendered)return;button.dataset.rendered="true";
+    try{var page=await pdf.getPage(n),base=page.getViewport({scale:1}),scale=Math.min(.13,58/base.width,56/base.height),vp=page.getViewport({scale:scale}),c=button.querySelector("canvas");c.width=Math.max(1,Math.ceil(vp.width));c.height=Math.max(1,Math.ceil(vp.height));
+      await page.render({canvasContext:c.getContext("2d"),viewport:vp,background:"#fff"}).promise;
+    }catch(e){button.dataset.rendered=""}
   }
   function markSide(){
-    for(var i=1;i<=pdf.numPages;i++){var b=$("sp"+i);if(!b)continue;b.classList.toggle("cur",i===cur);b.classList.toggle("has",!!(hls[i]&&hls[i].length))}
+    for(var i=1;i<=pdf.numPages;i++){var b=$("sp"+i);if(!b)continue;b.classList.toggle("cur",i===cur);b.classList.toggle("has",!!(hls[i]&&hls[i].length));if(i===cur)b.setAttribute("aria-current","page");else b.removeAttribute("aria-current")}
     var c=$("sp"+cur);if(c&&c.scrollIntoView)c.scrollIntoView({block:"nearest"});
   }
 
   // rendering
   async function show(n){
     if(!pdf)return;n=Math.max(1,Math.min(pdf.numPages,n));cur=n;$("pg").value=n;
+    $("prev").disabled=n===1;$("next").disabled=n===pdf.numPages;
     var my=++token;if(renderTask){try{renderTask.cancel()}catch(e){}}
     var page=await pdf.getPage(n);if(my!==token)return;
     var avail=Math.max(200,$("stage").clientWidth-32);
@@ -187,10 +206,13 @@ main{flex:1;min-height:0;display:flex}
   $("zin").onclick=function(){zoom=Math.min(4,zoom*1.2);show(cur)};
   $("zout").onclick=function(){zoom=Math.max(.3,zoom/1.2);show(cur)};
   $("zfit").onclick=function(){zoom=1;show(cur)};
+  $("fmt").onchange=function(){$("exportHint").textContent=this.value==="pdf"?"PDF keeps the original page content searchable.":"Multiple image pages download together as a ZIP."};
   window.addEventListener("resize",function(){if(pdf)show(cur)});
   document.addEventListener("keydown",function(e){
-    if(!pdf||/INPUT|TEXTAREA/.test(document.activeElement.tagName))return;
-    if(e.key==="ArrowLeft")show(cur-1);else if(e.key==="ArrowRight")show(cur+1)});
+    if(!pdf||/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName))return;
+    if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==="z"){e.preventDefault();$("undo").click()}
+    else if(e.key==="ArrowLeft"||e.key==="ArrowUp")show(cur-1);else if(e.key==="ArrowRight"||e.key==="ArrowDown")show(cur+1);
+    else if(e.key==="+"){$("zin").click()}else if(e.key==="-"){$("zout").click()}else if(e.key==="0"){$("zfit").click()}});
 
   // highlights
   function drawHL(){
@@ -198,13 +220,13 @@ main{flex:1;min-height:0;display:flex}
     (hls[cur]||[]).forEach(function(h){
       var d=document.createElement("div");
       d.style.cssText="left:"+h.x*100+"%;top:"+h.y*100+"%;width:"+h.w*100+"%;height:"+h.h*100+"%;background:"+COLORS[h.c][0];
-      d.onclick=function(){if(mode!=="erase")return;hls[cur]=hls[cur].filter(function(x){return x!==h});drawHL();markSide()};
+      d.onclick=function(){if(mode!=="erase")return;var before=(hls[cur]||[]).slice();hls[cur]=hls[cur].filter(function(x){return x!==h});undoStack.push({p:cur,before:before});syncUndo();drawHL();markSide()};
       hlL.appendChild(d);
     });
   }
   function addRects(list){
     if(!list.length)return;
-    (hls[cur]=hls[cur]||[]).push.apply(hls[cur],list);undoStack.push({p:cur,items:list});drawHL();markSide();
+    var before=(hls[cur]||[]).slice();(hls[cur]=hls[cur]||[]).push.apply(hls[cur],list);undoStack.push({p:cur,before:before});syncUndo();drawHL();markSide();
   }
   document.addEventListener("mouseup",function(){
     if(mode!=="text"||!pdf)return;
@@ -238,13 +260,18 @@ main{flex:1;min-height:0;display:flex}
     if(w>4&&h>4)addRects([{x:l/r.width,y:t/r.height,w:w/r.width,h:h/r.height,c:color}]);
   });
   $("undo").onclick=function(){
-    var a=undoStack.pop();if(!a)return;
-    hls[a.p]=(hls[a.p]||[]).filter(function(h){return a.items.indexOf(h)<0});
+    var a=undoStack.pop();if(!a)return;syncUndo();
+    hls[a.p]=a.before;
     if(a.p!==cur)show(a.p);else{drawHL();markSide()}
   };
-  $("clear").onclick=function(){if(hls[cur]&&hls[cur].length){hls[cur]=[];drawHL();markSide()}};
+  $("clear").onclick=function(){if(hls[cur]&&hls[cur].length){undoStack.push({p:cur,before:hls[cur].slice()});syncUndo();hls[cur]=[];drawHL();markSide()}};
 
   // export
+  function downloadFile(filename,data){
+    var url=URL.createObjectURL(data),a=document.createElement("a");
+    a.href=url;a.download=filename;a.style.display="none";document.body.appendChild(a);a.click();a.remove();
+    setTimeout(function(){URL.revokeObjectURL(url)},1000);
+  }
   function parseRange(s){
     var out=[],seen={};
     s.split(",").forEach(function(part){
@@ -270,7 +297,7 @@ main{flex:1;min-height:0;display:flex}
     return {x:Math.min(p1[0],p2[0]),y:Math.min(p1[1],p2[1]),width:Math.abs(p1[0]-p2[0]),height:Math.abs(p1[1]-p2[1])};
   }
   async function pageImage(n,fmt,plain){
-    var page=await pdf.getPage(n),base=page.getViewport({scale:1}),s=Math.min(3,4096/Math.max(base.width,base.height)),vp=page.getViewport({scale:s});
+    var page=await pdf.getPage(n),base=page.getViewport({scale:1}),s=Math.min(2,2400/Math.max(base.width,base.height)),vp=page.getViewport({scale:s});
     var c=document.createElement("canvas");c.width=Math.floor(vp.width);c.height=Math.floor(vp.height);
     var ctx=c.getContext("2d");ctx.fillStyle="#fff";ctx.fillRect(0,0,c.width,c.height);
     await page.render({canvasContext:ctx,viewport:vp,background:"#fff"}).promise;
@@ -282,6 +309,7 @@ main{flex:1;min-height:0;display:flex}
     return await new Promise(function(res){c.toBlob(res,fmt==="png"?"image/png":"image/jpeg",.92)});
   }
   async function exportImages(nums,label,fmt){
+    if(exporting)return;sExport(true);
     var plain=$("plain").checked,suffix=plain?"":"-highlighted";
     say("Rendering image…");
     try{
@@ -291,21 +319,24 @@ main{flex:1;min-height:0;display:flex}
         if(typeof JSZip==="undefined"){say("Zip support didn’t load. Export one page at a time.");return}
         var z=new JSZip();
         for(var i=0;i<nums.length;i++){say("Rendering page "+nums[i]+"…");z.file(name+"-p"+nums[i]+suffix+"."+fmt,await pageImage(nums[i],fmt,plain))}
-        data=await z.generateAsync({type:"blob"});fn=name+"-"+label+suffix+"-images.zip";
+        data=await z.generateAsync({type:"blob"},function(meta){say("Creating ZIP… "+Math.round(meta.percent)+"%")});fn=name+"-"+label+suffix+"-images.zip";
       }
-      if(!saver)saver=await claude.use("downloads");
-      if(!saver){say("Downloads aren’t available in this view. Open the artifact in claude.ai to save files.");return}
-      await saver.save({filename:fn,data:data});
+      if(!data)throw new Error("The browser couldn’t create the image file.");
+      downloadFile(fn,data);
       say("Saved "+fn);
     }catch(err){
       say(err&&err.code==="declined"?"Download cancelled.":"Export failed: "+(err&&err.message||err));
-    }
+    }finally{sExport(false)}
   }
+  function sExport(on){exporting=on;["expCur","expRange","expHl"].forEach(function(id){$(id).disabled=on||!pdf})}
   async function exportPages(nums,label){
     if($("fmt").value!=="pdf")return exportImages(nums,label,$("fmt").value);
-    var L=PDFLib,plain=$("plain").checked;
+    if(exporting)return;sExport(true);
+    var plain=$("plain").checked;
     say("Building PDF…");
     try{
+      if(typeof PDFLib==="undefined")throw new Error("PDF export library failed to load. Check your connection and reload the page.");
+      var L=PDFLib;
       var src=await L.PDFDocument.load(bytes,{ignoreEncryption:true}),out=await L.PDFDocument.create();
       var pages=await out.copyPages(src,nums.map(function(n){return n-1}));
       pages.forEach(function(p,i){
@@ -317,13 +348,11 @@ main{flex:1;min-height:0;display:flex}
         });
       });
       var data=await out.save(),fn=name+"-"+label+(plain?"":"-highlighted")+".pdf";
-      if(!saver)saver=await claude.use("downloads");
-      if(!saver){say("Downloads aren’t available in this view. Open the artifact in claude.ai to save files.");return}
-      await saver.save({filename:fn,data:new Blob([data],{type:"application/pdf"})});
+      downloadFile(fn,new Blob([data],{type:"application/pdf"}));
       say("Saved "+fn);
     }catch(err){
       say(err&&err.code==="declined"?"Download cancelled.":"Export failed: "+(err&&err.message||err));
-    }
+    }finally{sExport(false)}
   }
   $("expCur").onclick=function(){exportPages([cur],"p"+cur)};
   $("expRange").onclick=function(){
